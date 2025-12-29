@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudOS System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --black: #000000;
+            --white: #ffffff;
+            --gray-400: #a3a3a3;
+            --gray-600: #525252;
+            --gray-800: #262626;
+            --gray-900: #171717;
+            --green: #4caf50;
+            --red: #ff5f57;
+            --blue: #2196F3;
+            --cyan: #00bcd4;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--black);
+            color: var(--white);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+        }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--black); }
+        ::-webkit-scrollbar-thumb { background: var(--white); border-radius: 10px; }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 64px;
+            background-color: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ffffff 0%, #a0a0a0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1.5px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+            50% { opacity: 0.8; box-shadow: 0 0 0 8px rgba(76, 175, 80, 0); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 120px 40px 40px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 32px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-400);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ffffff 0%, #808080 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+            margin-bottom: 8px;
+        }
+
+        .stat-subtext {
+            font-size: 14px;
+            color: var(--gray-400);
+        }
+
+        .terminal-container {
+            background: var(--gray-900);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .terminal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .terminal-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--white);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .terminal-body { padding: 24px; }
+
+        .terminal-output {
+            height: 500px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #e5e5e5;
+        }
+
+        .output-line {
+            margin: 4px 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .output-error { color: var(--red); }
+        .output-success { color: var(--green); }
+        .output-info { color: var(--cyan); }
+        .output-warning { color: #ffbd2e; }
+        .output-folder { color: var(--blue); font-weight: bold; }
+
+        .terminal-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px 16px;
+        }
+
+        .terminal-prompt {
+            color: var(--green);
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+        }
+
+        .terminal-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--white);
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .login-box {
+            background: var(--gray-900);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 48px;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .login-title {
+            font-size: 32px;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 32px;
+            background: linear-gradient(135deg, #ffffff 0%, #a0a0a0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 16px;
+            margin-bottom: 16px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: var(--white);
+            font-size: 14px;
+            outline: none;
+        }
+
+        .login-button {
+            width: 100%;
+            padding: 16px;
+            background: var(--white);
+            color: var(--black);
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .login-button:hover {
+            transform: translateY(-2px);
+        }
+
+        .hidden { display: none; }
+
+        /* Nano Editor Styles */
+        .nano-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            z-index: 3000;
+        }
+
+        .nano-header {
+            background: var(--gray-800);
+            padding: 16px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nano-title {
+            font-family: 'Courier New', monospace;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .nano-editor {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .nano-textarea {
+            width: 100%;
+            height: 100%;
+            min-height: 500px;
+            background: var(--black);
+            color: var(--white);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: none;
+            outline: none;
+        }
+
+        .nano-footer {
+            background: var(--gray-800);
+            padding: 16px 24px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .nano-help {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .nano-help-item {
+            display: flex;
+            gap: 8px;
+        }
+
+        .nano-key {
+            color: var(--green);
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            header { padding: 20px 24px; }
+            .container { padding: 100px 24px 24px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .terminal-output { height: 300px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="loginOverlay" class="login-overlay">
+        <div class="login-box">
+            <div class="login-title">☁️ CloudOS Login</div>
+            <input type="email" id="loginEmail" class="login-input" placeholder="Email">
+            <input type="password" id="loginPassword" class="login-input" placeholder="Password">
+            <button class="login-button" onclick="login()">Login</button>
+            <div id="loginError" class="output-error" style="margin-top: 16px; text-align: center;"></div>
+        </div>
+    </div>
+
+    <header>
+        <div class="logo">☁️ CloudOS</div>
+        <div class="status-badge">
+            <div class="status-dot" id="statusDot"></div>
+            <span id="statusText">Connected</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Files</span>
+                    <span style="font-size: 24px;">📁</span>
+                </div>
+                <div class="stat-value" id="fileCount">0</div>
+                <div class="stat-subtext">Total files</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Folders</span>
+                    <span style="font-size: 24px;">📂</span>
+                </div>
+                <div class="stat-value" id="folderCount">0</div>
+                <div class="stat-subtext">Total folders</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Commands</span>
+                    <span style="font-size: 24px;">⚡</span>
+                </div>
+                <div class="stat-value" id="cmdCount">0</div>
+                <div class="stat-subtext">Executed</div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-label">Storage</span>
+                    <span style="font-size: 24px;">💾</span>
+                </div>
+                <div class="stat-value" id="storageSize">0 KB</div>
+                <div class="stat-subtext">Total size</div>
+            </div>
+        </div>
+
+        <div class="terminal-container">
+            <div class="terminal-header">
+                <div class="terminal-title">CloudOS Terminal</div>
+            </div>
+            <div class="terminal-body">
+                <div class="terminal-output" id="terminalOutput"></div>
+                <div class="terminal-input-wrapper">
+                    <span class="terminal-prompt" id="prompt">user@cloudos:/$</span>
+                    <input type="text" class="terminal-input" id="terminalInput" 
+                           placeholder="Enter command..." 
+                           autocomplete="off">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://api.byflash.fr/index.php";
+        
+        let token = null;
+        let userEmail = null;
+        let currentGroupId = null;
+        let currentGroupName = "/";
+        let commandHistory = [];
+        let historyIndex = -1;
+        let commandCount = 0;
+        let apiHistory = [];
+        let vars = {};
+        let tasks = [];
+        let taskIdCounter = 0;
+        let functions = {};
+        let lastExitCode = 0;
+        
+        let cacheFiles = [];
+        let cacheFolders = {};
+
+        // API Request Handler
+        async function apiRequest(method, action, params = {}, data = null, files = null) {
+            const headers = {};
+            if (token) {
+                headers['Authorization'] = `Bearer ${token}`;
+            }
+
+            let url = `${API_URL}?action=${action}`;
+            Object.keys(params).forEach(key => {
+                url += `&${key}=${params[key]}`;
+            });
+
+            const histEntry = {
+                id: apiHistory.length + 1,
+                command: `${method} ${action}`,
+                url: url,
+                timestamp: new Date().toISOString()
+            };
+
+            try {
+                let response;
+                if (method === 'POST') {
+                    if (files) {
+                        const formData = new FormData();
+                        if (data) {
+                            Object.keys(data).forEach(key => {
+                                formData.append(key, data[key]);
+                            });
+                        }
+                        Object.keys(files).forEach(key => {
+                            formData.append(key, files[key]);
+                        });
+                        response = await fetch(url, {
+                            method: 'POST',
+                            headers: headers,
+                            body: formData
+                        });
+                    } else {
+                        headers['Content-Type'] = 'application/json';
+                        response = await fetch(url, {
+                            method: 'POST',
+                            headers: headers,
+                            body: JSON.stringify(data)
+                        });
+                    }
+                } else {
+                    response = await fetch(url, { headers: headers });
+                }
+
+                histEntry.statusCode = response.status;
+
+                if (response.headers.get('Content-Type')?.includes('application/json')) {
+                    const json = await response.json();
+                    histEntry.response = json;
+                    apiHistory.push(histEntry);
+                    return json;
+                } else {
+                    const blob = await response.blob();
+                    histEntry.response = 'binary';
+                    apiHistory.push(histEntry);
+                    return { content: blob };
+                }
+            } catch (error) {
+                histEntry.response = error.toString();
+                apiHistory.push(histEntry);
+                return { success: false, error: error.toString() };
+            }
+        }
+
+        // Login
+        async function login() {
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!email || !password) {
+                document.getElementById('loginError').textContent = 'Email and password required';
+                return;
+            }
+
+            const res = await apiRequest('POST', 'login', {}, { email, password });
+            
+            if (res.success) {
+                token = res.api_token;
+                userEmail = res.email;
+                document.getElementById('loginOverlay').classList.add('hidden');
+                printSuccess(`Logged in as ${userEmail}`);
+                updatePrompt();
+                updateCache();
+                updateStats();
+            } else {
+                document.getElementById('loginError').textContent = res.error || 'Login failed';
+            }
+        }
+
+        // Output Functions
+        function addOutput(text, className = '') {
+            const output = document.getElementById('terminalOutput');
+            const line = document.createElement('div');
+            line.className = 'output-line ' + className;
+            line.textContent = text;
+            output.appendChild(line);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function printError(msg) {
+            addOutput(`[ERROR] ${msg}`, 'output-error');
+        }
+
+        function printSuccess(msg) {
+            addOutput(`[OK] ${msg}`, 'output-success');
+        }
+
+        function printInfo(msg) {
+            addOutput(msg, 'output-info');
+        }
+
+        function printWarning(msg) {
+            addOutput(`[WARNING] ${msg}`, 'output-warning');
+        }
+
+        function clearOutput() {
+            document.getElementById('terminalOutput').innerHTML = '';
+        }
+
+        function updatePrompt() {
+            document.getElementById('prompt').textContent = `${userEmail}:${currentGroupName}$`;
+        }
+
+        // Cache Management
+        async function updateCache() {
+            const params = currentGroupId ? { group_id: currentGroupId } : {};
+            const res = await apiRequest('GET', 'files', params);
+            
+            cacheFiles = [];
+            cacheFolders = {};
+
+            if (res.success) {
+                const files = res.files || [];
+                
+                if (currentGroupId === null) {
+                    // Root - find folders
+                    const allRes = await apiRequest('GET', 'files');
+                    if (allRes.success) {
+                        allRes.files.forEach(f => {
+                            if (f.group_id && f.group_name) {
+                                const gname = f.group_name.replace('/', '');
+                                if (!cacheFolders[gname]) {
+                                    cacheFolders[gname] = f.group_id;
+                                }
+                            }
+                        });
+                    }
+                    cacheFiles = files.filter(f => !f.group_id).map(f => f.name);
+                } else {
+                    cacheFiles = files.map(f => f.name);
+                }
+            }
+
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('fileCount').textContent = cacheFiles.length;
+            document.getElementById('folderCount').textContent = Object.keys(cacheFolders).length;
+            document.getElementById('cmdCount').textContent = commandCount;
+            
+            const params = currentGroupId ? { group_id: currentGroupId } : {};
+            apiRequest('GET', 'files', params).then(res => {
+                if (res.success) {
+                    const totalSize = (res.files || []).reduce((sum, f) => sum + (f.size || 0), 0);
+                    const sizeKB = (totalSize / 1024).toFixed(2);
+                    document.getElementById('storageSize').textContent = `${sizeKB} KB`;
+                }
+            });
+        }
+
+        async function findObject(name) {
+            const params = currentGroupId ? { group_id: currentGroupId } : {};
+            const res = await apiRequest('GET', 'files', params);
+            
+            if (res.success) {
+                for (const f of res.files) {
+                    if (currentGroupId === null && f.group_id) continue;
+                    if (currentGroupId && f.group_id !== currentGroupId) continue;
+                    if (f.name === name) return f;
+                }
+            }
+            return null;
+        }
+
+        // Commands
+        const commands = {
+            help: () => {
+                printInfo("Available commands:");
+                printInfo("  ls          - List files and folders");
+                printInfo("  cd <dir>    - Change directory");
+                printInfo("  mkdir <dir> - Create folder");
+                printInfo("  touch <file>- Create file");
+                printInfo("  cat <file>  - Display file content");
+                printInfo("  rm <name>   - Delete file/folder");
+                printInfo("  cp <src> <dst> - Copy file");
+                printInfo("  rn <old> <new> - Rename file");
+                printInfo("  info <file> - Show file metadata");
+                printInfo("  history     - Show command history");
+                printInfo("  hi <id>     - Show API request details");
+                printInfo("  clear       - Clear screen");
+                printInfo("  exit        - Logout");
+            },
+
+            ls: async () => {
+                await updateCache();
+                printInfo(`Directory: ${currentGroupName}`);
+                
+                Object.keys(cacheFolders).forEach(name => {
+                    addOutput(`${name}/`, 'output-folder');
+                });
+
+                const params = currentGroupId ? { group_id: currentGroupId } : {};
+                const res = await apiRequest('GET', 'files', params);
+                
+                if (res.success) {
+                    let count = 0;
+                    res.files.forEach(f => {
+                        if (currentGroupId === null && f.group_id) return;
+                        
+                        let sizeStr = `${f.size} b`;
+                        if (f.size > 1024) sizeStr = `${(f.size / 1024).toFixed(2)} KB`;
+                        
+                        const lock = f.has_password ? "🔒 " : "";
+                        addOutput(`${lock}${f.name.padEnd(30)} ${sizeStr.padStart(10)}  ${f.created_at}`);
+                        count++;
+                    });
+                    
+                    if (count === 0 && Object.keys(cacheFolders).length === 0) {
+                        printInfo("(Empty directory)");
+                    }
+                }
+            },
+
+            cd: async (args) => {
+                if (!args[0]) return;
+                const target = args[0];
+                
+                if (target === ".." || target === "/") {
+                    currentGroupId = null;
+                    currentGroupName = "/";
+                } else {
+                    const targetClean = target.replace('/', '');
+                    if (cacheFolders[targetClean]) {
+                        currentGroupId = cacheFolders[targetClean];
+                        currentGroupName = `/${targetClean}`;
+                    } else {
+                        printError(`Folder '${target}' not found`);
+                        return;
+                    }
+                }
+                
+                updatePrompt();
+                await updateCache();
+            },
+
+            mkdir: async (args) => {
+                if (!args[0]) {
+                    printError("Usage: mkdir <name>");
+                    return;
+                }
+                
+                const name = args[0];
+                const newId = `grp_${Date.now()}`;
+                const res = await apiRequest('POST', 'update_group', {}, {
+                    id: newId,
+                    name: name,
+                    color: '#333'
+                });
+                
+                if (res.success) {
+                    printSuccess(`Folder '${name}' created`);
+                    await updateCache();
+                } else {
+                    printError(res.error || 'Failed to create folder');
+                }
+            },
+
+            touch: async (args) => {
+                if (!args[0]) {
+                    printError("Usage: touch <filename>");
+                    return;
+                }
+                
+                const filename = args[0];
+                const content = prompt(`Enter content for ${filename}:`) || "";
+                
+                let targetGroup = currentGroupId;
+                if (!targetGroup) {
+                    if (!cacheFolders['Home']) {
+                        await commands.mkdir(['Home']);
+                        await updateCache();
+                    }
+                    targetGroup = cacheFolders['Home'];
+                }
+                
+                const blob = new Blob([content], { type: 'text/plain' });
+                const file = new File([blob], filename);
+                
+                const res = await apiRequest('POST', 'upload', { secure: 'compress' }, 
+                    { group_id: targetGroup }, 
+                    { file: file });
+                
+                if (res.success) {
+                    printSuccess(`File '${filename}' created`);
+                    await updateCache();
+                } else {
+                    printError(res.error || 'Failed to create file');
+                }
+            },
+
+            cat: async (args) => {
+                if (!args[0]) {
+                    printError("Usage: cat <filename>");
+                    return;
+                }
+                
+                const f = await findObject(args[0]);
+                if (!f) {
+                    printError("File not found");
+                    return;
+                }
+                
+                const res = await apiRequest('GET', 'download', { id: f.id });
+                
+                if (res.content) {
+                    const text = await res.content.text();
+                    addOutput(text);
+                }
+            },
+
+            rm: async (args) => {
+                if (!args[0]) {
+                    printError("Usage: rm <name>");
+                    return;
+                }
+                
+                const target = args[0];
+                
+                if (cacheFolders[target]) {
+                    if (!confirm(`Delete folder '${target}' and its content?`)) return;
+                    
+                    const gid = cacheFolders[target];
+                    const res = await apiRequest('POST', 'delete', {}, { id: gid, type: 'group' });
+                    
+                    if (res.success) {
+                        printSuccess("Folder deleted");
+                        await updateCache();
+                    } else {
+                        printError(res.error || 'Failed to delete');
+                    }
+                    return;
+                }
+                
+                const f = await findObject(target);
+                if (f) {
+                    const res = await apiRequest('POST', 'delete', {}, { id: f.id, type: 'file' });
+                    
+                    if (res.success) {
+                        printSuccess("File deleted");
+                        await updateCache();
+                    } else {
+                        printError(res.error || 'Failed to delete');
+                    }
+                } else {
+                    printError(`'${target}' not found`);
+                }
+            },
+
+            cp: async (args) => {
+                if (args.length < 2) {
+                    printError("Usage: cp <source> <destination>");
+                    return;
+                }
+                
+                const srcName = args[0];
+                const destName = args[1];
+                
+                const f = await findObject(srcName);
+                if (!f) {
+                    printError(`Source '${srcName}' not found`);
+                    return;
+                }
+                
+                printInfo(`Copying ${srcName}...`);
+                
+                const dlRes = await apiRequest('GET', 'download', { id: f.id });
+                const content = dlRes.content;
+                
+                if (!content) {
+                    printError("Failed to read source");
+                    return;
+                }
+                
+                let targetGroup = currentGroupId;
+                if (!targetGroup) {
+                    if (!cacheFolders['Home']) {
+                        await commands.mkdir(['Home']);
+                        await updateCache();
+                    }
+                    targetGroup = cacheFolders['Home'];
+                }
+                
+                const blob = await content;
+                const file = new File([blob], destName);
+                
+                const res = await apiRequest('POST', 'upload', { secure: 'compress' },
+                    { group_id: targetGroup },
+                    { file: file });
+                
+                if (res.success) {
+                    printSuccess(`Copied to ${destName}`);
+                    await updateCache();
+                } else {
+                    printError(res.error || 'Failed to copy');
+                }
+            },
+
+            rn: async (args) => {
+                if (args.length < 2) {
+                    printError("Usage: rn <old_name> <new_name>");
+                    return;
+                }
+                
+                const oldName = args[0];
+                const newName = args[1];
+                
+                const f = await findObject(oldName);
+                if (!f) {
+                    printError("File not found");
+                    return;
+                }
+                
+                const res = await apiRequest('POST', 'rename', {}, { 
+                    id: f.id, 
+                    new_name: newName 
+                });
+                
+                if (res.success) {
+                    printSuccess(`Renamed: ${oldName} -> ${newName}`);
+                    await updateCache();
+                } else {
+                    printError(res.error || 'Failed to rename');
+                }
+            },
+
+            info: async (args) => {
+                if (!args[0]) {
+                    printError("Usage: info <filename>");
+                    return;
+                }
+                
+                const f = await findObject(args[0]);
+                if (!f) {
+                    printError("File not found");
+                    return;
+                }
+                
+                printInfo("--- File Metadata ---");
+                addOutput(`ID:          ${f.id}`);
+                addOutput(`Name:        ${f.name}`);
+                addOutput(`Type:        ${f.security_type || 'standard'}`);
+                addOutput(`Size:        ${f.size} bytes`);
+                addOutput(`Created:     ${f.created_at}`);
+                addOutput(`Downloads:   ${f.download_count}`);
+                addOutput(`Protected:   ${f.has_password ? 'Yes' : 'No'}`);
+                addOutput(`URL:         ${f.download_url}`);
+            },
+
+            history: () => {
+                if (commandHistory.length === 0) {
+                    printInfo("(No commands)");
+                    return;
+                }
+                
+                printInfo("Command History:");
+                commandHistory.forEach((cmd, i) => {
+                    addOutput(`${i + 1}. ${cmd}`);
+                });
+            },
+
+            hi: (args) => {
+                if (!args[0]) {
+                    printError("Usage: hi <id>");
+                    return;
+                }
+                
+                const id = parseInt(args[0]);
+                const entry = apiHistory.find(h => h.id === id);
+                
+                if (entry) {
+                    printInfo("--- API Request Detail ---");
+                    addOutput(`ID:        ${entry.id}`);
+                    addOutput(`Command:   ${entry.command}`);
+                    addOutput(`URL:       ${entry.url}`);
+                    addOutput(`HTTP:      ${entry.statusCode}`);
+                    addOutput(`Time:      ${entry.timestamp}`);
+                    addOutput(`Response:`);
+                    addOutput(JSON.stringify(entry.response, null, 2));
+                } else {
+                    printError("Request not found");
+                }
+            },
+
+            clear: () => {
+                clearOutput();
+            },
+
+            exit: () => {
+                if (confirm("Logout and close session?")) {
+                    token = null;
+                    userEmail = null;
+                    currentGroupId = null;
+                    currentGroupName = "/";
+                    commandHistory = [];
+                    clearOutput();
+                    document.getElementById('loginOverlay').classList.remove('hidden');
+                    document.getElementById('loginEmail').value = '';
+                    document.getElementById('loginPassword').value = '';
+                }
+            },
+
+            echo: (args) => {
+                addOutput(args.join(' '));
+            },
+
+            pwd: () => {
+                addOutput(currentGroupName);
+            },
+
+            whoami: () => {
+                addOutput(userEmail || 'guest');
+            },
+
+            date: () => {
+                addOutput(new Date().toString());
+            },
+
+            tasks: () => {
+                if (tasks.length === 0) {
+                    printInfo("(No tasks)");
+                    return;
+                }
+                
+                printInfo("ID   STATUS     CMD");
+                tasks.forEach(t => {
+                    const status = t.completed ? `DONE(${t.exitCode})` : 'RUNNING';
+                    addOutput(`${t.id}    ${status.padEnd(10)} ${t.cmd}`);
+                });
+            },
+
+            screen: (args) => {
+                if (args.length === 0) {
+                    printError("Usage: screen <command>");
+                    return;
+                }
+                
+                const cmd = args.join(' ');
+                const taskId = ++taskIdCounter;
+                
+                tasks.push({
+                    id: taskId,
+                    cmd: cmd,
+                    completed: false,
+                    exitCode: 0,
+                    output: '',
+                    startTime: Date.now()
+                });
+                
+                printSuccess(`Task #${taskId} started in background`);
+                
+                // Simulate task completion after 3 seconds
+                setTimeout(() => {
+                    const task = tasks.find(t => t.id === taskId);
+                    if (task) {
+                        task.completed = true;
+                        task.output = `Simulated output for: ${cmd}`;
+                    }
+                }, 3000);
+            },
+
+            attach: (args) => {
+                if (!args[0]) {
+                    printError("Usage: attach <task_id>");
+                    return;
+                }
+                
+                const taskId = parseInt(args[0]);
+                const task = tasks.find(t => t.id === taskId);
+                
+                if (!task) {
+                    printError("Task not found");
+                    return;
+                }
+                
+                printInfo("--- Task Output ---");
+                addOutput(task.output || "(no output yet)");
+                addOutput(`Status: ${task.completed ? 'COMPLETED' : 'RUNNING'}`);
+            },
+
+            kill: (args) => {
+                if (!args[0]) {
+                    printError("Usage: kill <task_id>");
+                    return;
+                }
+                
+                const taskId = parseInt(args[0]);
+                const taskIndex = tasks.findIndex(t => t.id === taskId);
+                
+                if (taskIndex === -1) {
+                    printError("Task not found");
+                    return;
+                }
+                
+                tasks.splice(taskIndex, 1);
+                printSuccess(`Task #${taskId} killed`);
+            },
+
+            download: async (args) => {
+                if (!args[0]) {
+                    printError("Usage: download <filename>");
+                    return;
+                }
+                
+                const f = await findObject(args[0]);
+                if (!f) {
+                    printError("File not found");
+                    return;
+                }
+                
+                printInfo(`Downloading ${f.name}...`);
+                const res = await apiRequest('GET', 'download', { id: f.id });
+                
+                if (res.content) {
+                    const blob = await res.content;
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = f.name;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(url);
+                    printSuccess("Download started");
+                } else {
+                    printError("Failed to download");
+                }
+            },
+
+            upload: async () => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.onchange = async (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    
+                    let targetGroup = currentGroupId;
+                    if (!targetGroup) {
+                        if (!cacheFolders['Home']) {
+                            await commands.mkdir(['Home']);
+                            await updateCache();
+                        }
+                        targetGroup = cacheFolders['Home'];
+                    }
+                    
+                    printInfo(`Uploading ${file.name}...`);
+                    
+                    const res = await apiRequest('POST', 'upload', { secure: 'compress' },
+                        { group_id: targetGroup },
+                        { file: file });
+                    
+                    if (res.success) {
+                        printSuccess(`File '${file.name}' uploaded`);
+                        await updateCache();
+                    } else {
+                        printError(res.error || 'Upload failed');
+                    }
+                };
+                input.click();
+            },
+
+            nano: async (args) => {
+                if (!args[0]) {
+                    printError("Usage: nano <filename>");
+                    return;
+                }
+                
+                const filename = args[0];
+                let initialContent = '';
+                let fileId = null;
+                
+                // Check if file exists
+                const f = await findObject(filename);
+                if (f) {
+                    printInfo("Loading file...");
+                    const res = await apiRequest('GET', 'download', { id: f.id });
+                    if (res.content) {
+                        initialContent = await res.content.text();
+                        fileId = f.id;
+                    }
+                } else {
+                    printInfo("(New file)");
+                }
+                
+                // Create editor overlay
+                createNanoEditor(filename, initialContent, fileId);
+            },
+
+            sh: async (args) => {
+                if (!args[0]) {
+                    printError("Usage: sh <script.sh> [args]");
+                    return;
+                }
+                
+                const scriptName = args[0];
+                const scriptArgs = args.slice(1);
+                
+                const f = await findObject(scriptName);
+                if (!f) {
+                    printError("Script not found");
+                    return;
+                }
+                
+                printInfo(`Executing ${scriptName}...`);
+                const res = await apiRequest('GET', 'download', { id: f.id });
+                
+                if (res.content) {
+                    const content = await res.content.text();
+                    await executeCloudSH(content, scriptArgs);
+                } else {
+                    printError("Failed to read script");
+                }
+            },
+
+            man: (args) => {
+                if (!args[0]) {
+                    commands.help();
+                    return;
+                }
+                
+                const cmd = args[0];
+                const manuals = {
+                    ls: "List files and folders in current directory",
+                    cd: "Change directory. Usage: cd <folder> or cd ..",
+                    mkdir: "Create a new folder. Usage: mkdir <name>",
+                    touch: "Create a new file. Usage: touch <filename>",
+                    cat: "Display file content. Usage: cat <filename>",
+                    cp: "Copy a file. Usage: cp <source> <destination>",
+                    rm: "Delete file or folder. Usage: rm <name>",
+                    rn: "Rename a file. Usage: rn <old_name> <new_name>",
+                    info: "Show file metadata. Usage: info <filename>",
+                    history: "Show command history",
+                    hi: "Show API request details. Usage: hi <id>",
+                    clear: "Clear the terminal screen",
+                    exit: "Logout and close session",
+                    echo: "Print text. Usage: echo <text>",
+                    pwd: "Print working directory",
+                    whoami: "Print current user",
+                    date: "Show current date and time",
+                    download: "Download a file. Usage: download <filename>",
+                    upload: "Upload a file from your computer",
+                    tasks: "List background tasks",
+                    screen: "Run command in background. Usage: screen <command>",
+                    attach: "Show task output. Usage: attach <task_id>",
+                    kill: "Kill a background task. Usage: kill <task_id>"
+                };
+                
+                if (manuals[cmd]) {
+                    printInfo(`${cmd}: ${manuals[cmd]}`);
+                } else {
+                    printError(`No manual entry for '${cmd}'`);
+                }
+            },
+
+            tree: async () => {
+                printInfo("Directory Structure:");
+                addOutput("/");
+                
+                for (const folderName of Object.keys(cacheFolders)) {
+                    addOutput(`├── ${folderName}/`, 'output-folder');
+                    
+                    const gid = cacheFolders[folderName];
+                    const res = await apiRequest('GET', 'files', { group_id: gid });
+                    
+                    if (res.success && res.files) {
+                        res.files.forEach((f, idx) => {
+                            const isLast = idx === res.files.length - 1;
+                            const prefix = isLast ? '└──' : '├──';
+                            addOutput(`│   ${prefix} ${f.name}`);
+                        });
+                    }
+                }
+                
+                // Root files
+                const rootRes = await apiRequest('GET', 'files');
+                if (rootRes.success) {
+                    const rootFiles = rootRes.files.filter(f => !f.group_id);
+                    rootFiles.forEach(f => {
+                        addOutput(`└── ${f.name}`);
+                    });
+                }
+            },
+
+            find: async (args) => {
+                if (!args[0]) {
+                    printError("Usage: find <pattern>");
+                    return;
+                }
+                
+                const pattern = args[0].toLowerCase();
+                printInfo(`Searching for: ${pattern}`);
+                
+                const allRes = await apiRequest('GET', 'files');
+                if (!allRes.success) return;
+                
+                let found = 0;
+                allRes.files.forEach(f => {
+                    if (f.name.toLowerCase().includes(pattern)) {
+                        const path = f.group_name ? `${f.group_name}/${f.name}` : `/${f.name}`;
+                        addOutput(path);
+                        found++;
+                    }
+                });
+                
+                printInfo(`Found ${found} matches`);
+            },
+
+            du: async () => {
+                printInfo("Disk Usage:");
+                
+                const allRes = await apiRequest('GET', 'files');
+                if (!allRes.success) return;
+                
+                const folderSizes = {};
+                let totalSize = 0;
+                
+                allRes.files.forEach(f => {
+                    totalSize += f.size || 0;
+                    
+                    if (f.group_name) {
+                        const gname = f.group_name.replace('/', '');
+                        folderSizes[gname] = (folderSizes[gname] || 0) + f.size;
+                    } else {
+                        folderSizes['/'] = (folderSizes['/'] || 0) + f.size;
+                    }
+                });
+                
+                Object.keys(folderSizes).forEach(folder => {
+                    const sizeKB = (folderSizes[folder] / 1024).toFixed(2);
+                    addOutput(`${folder.padEnd(20)} ${sizeKB} KB`);
+                });
+                
+                addOutput('---');
+                addOutput(`Total: ${(totalSize / 1024).toFixed(2)} KB`);
+            }
+        };
+
+        // Command Processing
+        async function processCommand(input) {
+            if (!input.trim()) return;
+            
+            commandHistory.push(input);
+            historyIndex = -1;
+            commandCount++;
+            
+            addOutput(`${userEmail}:${currentGroupName}$ ${input}`, 'output-info');
+            
+            const parts = input.trim().split(/\s+/);
+            const cmd = parts[0];
+            const args = parts.slice(1);
+            
+            if (commands[cmd]) {
+                try {
+                    await commands[cmd](args);
+                } catch (error) {
+                    printError(`Command error: ${error.message}`);
+                }
+            } else {
+                printError(`Command not found: ${cmd}. Type 'help' for available commands.`);
+            }
+            
+            updateStats();
+        }
+
+        // Input Handler
+        document.getElementById('terminalInput').addEventListener('keydown', async (e) => {
+            if (e.key === 'Enter') {
+                const input = e.target.value;
+                e.target.value = '';
+                await processCommand(input);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (commandHistory.length > 0) {
+                    if (historyIndex === -1) {
+                        historyIndex = commandHistory.length - 1;
+                    } else if (historyIndex > 0) {
+                        historyIndex--;
+                    }
+                    e.target.value = commandHistory[historyIndex];
+                }
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (historyIndex !== -1) {
+                    historyIndex++;
+                    if (historyIndex >= commandHistory.length) {
+                        historyIndex = -1;
+                        e.target.value = '';
+                    } else {
+                        e.target.value = commandHistory[historyIndex];
+                    }
+                }
+            } else if (e.key === 'Tab') {
+                e.preventDefault();
+                const input = e.target.value;
+                const allOptions = [...Object.keys(commands), ...cacheFiles, ...Object.keys(cacheFolders)];
+                const matches = allOptions.filter(opt => opt.startsWith(input));
+                
+                if (matches.length === 1) {
+                    e.target.value = matches[0];
+                } else if (matches.length > 1) {
+                    printInfo("Suggestions: " + matches.join(', '));
+                }
+            } else if (e.key === 'l' && e.ctrlKey) {
+                e.preventDefault();
+                clearOutput();
+            }
+        });
+
+        // Login on Enter key
+        document.getElementById('loginPassword').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+
+        // Welcome message
+        window.addEventListener('load', () => {
+            printInfo("=".repeat(60));
+            printInfo("☁️  BYFLASH CLOUD OS - Web Terminal");
+            printInfo("=".repeat(60));
+            printInfo("");
+            printInfo("Welcome! Please login to continue.");
+            printInfo("Type 'help' after login for available commands.");
+            printInfo("");
+        });
+
+        // Nano Editor Implementation
+        function createNanoEditor(filename, content, fileId) {
+            const overlay = document.createElement('div');
+            overlay.className = 'nano-overlay';
+            overlay.id = 'nanoEditor';
+            
+            overlay.innerHTML = `
+                <div class="nano-header">
+                    <div class="nano-title">nano ${filename}</div>
+                    <div style="color: var(--gray-400);">Modified: <span id="nanoModified">No</span></div>
+                </div>
+                <div class="nano-editor">
+                    <textarea class="nano-textarea" id="nanoTextarea">${content}</textarea>
+                </div>
+                <div class="nano-footer">
+                    <div class="nano-help">
+                        <div class="nano-help-item"><span class="nano-key">Ctrl+S</span> Save</div>
+                        <div class="nano-help-item"><span class="nano-key">Ctrl+X</span> Exit</div>
+                        <div class="nano-help-item"><span class="nano-key">Ctrl+K</span> Cut Line</div>
+                        <div class="nano-help-item"><span class="nano-key">Ctrl+U</span> Paste</div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(overlay);
+            
+            const textarea = document.getElementById('nanoTextarea');
+            const modifiedSpan = document.getElementById('nanoModified');
+            let clipboard = '';
+            let modified = false;
+            
+            textarea.focus();
+            
+            textarea.addEventListener('input', () => {
+                modified = true;
+                modifiedSpan.textContent = 'Yes';
+                modifiedSpan.style.color = 'var(--red)';
+            });
+            
+            textarea.addEventListener('keydown', async (e) => {
+                // Ctrl+S - Save
+                if (e.ctrlKey && e.key === 's') {
+                    e.preventDefault();
+                    await saveNanoFile(filename, textarea.value, fileId);
+                    modified = false;
+                    modifiedSpan.textContent = 'No';
+                    modifiedSpan.style.color = 'var(--green)';
+                }
+                
+                // Ctrl+X - Exit
+                if (e.ctrlKey && e.key === 'x') {
+                    e.preventDefault();
+                    if (modified) {
+                        if (confirm('Save modified buffer?')) {
+                            await saveNanoFile(filename, textarea.value, fileId);
+                        }
+                    }
+                    closeNanoEditor();
+                }
+                
+                // Ctrl+K - Cut line
+                if (e.ctrlKey && e.key === 'k') {
+                    e.preventDefault();
+                    const start = textarea.selectionStart;
+                    const end = textarea.value.indexOf('\n', start);
+                    const lineEnd = end === -1 ? textarea.value.length : end + 1;
+                    clipboard = textarea.value.substring(start, lineEnd);
+                    textarea.value = textarea.value.substring(0, start) + textarea.value.substring(lineEnd);
+                    modified = true;
+                    modifiedSpan.textContent = 'Yes';
+                    modifiedSpan.style.color = 'var(--red)';
+                }
+                
+                // Ctrl+U - Paste
+                if (e.ctrlKey && e.key === 'u') {
+                    e.preventDefault();
+                    const pos = textarea.selectionStart;
+                    textarea.value = textarea.value.substring(0, pos) + clipboard + textarea.value.substring(pos);
+                    textarea.selectionStart = textarea.selectionEnd = pos + clipboard.length;
+                    modified = true;
+                    modifiedSpan.textContent = 'Yes';
+                    modifiedSpan.style.color = 'var(--red)';
+                }
+            });
+        }
+        
+        async function saveNanoFile(filename, content, fileId) {
+            // Delete old file if exists
+            if (fileId) {
+                await apiRequest('POST', 'delete', {}, { id: fileId, type: 'file' });
+            }
+            
+            let targetGroup = currentGroupId;
+            if (!targetGroup) {
+                if (!cacheFolders['Home']) {
+                    await commands.mkdir(['Home']);
+                    await updateCache();
+                }
+                targetGroup = cacheFolders['Home'];
+            }
+            
+            const blob = new Blob([content], { type: 'text/plain' });
+            const file = new File([blob], filename);
+            
+            const res = await apiRequest('POST', 'upload', { secure: 'compress' },
+                { group_id: targetGroup },
+                { file: file });
+            
+            if (res.success) {
+                printSuccess(`File '${filename}' saved`);
+                await updateCache();
+            } else {
+                printError(res.error || 'Failed to save');
+            }
+        }
+        
+        function closeNanoEditor() {
+            const editor = document.getElementById('nanoEditor');
+            if (editor) {
+                editor.remove();
+            }
+        }
+
+        // CloudSH Script Interpreter
+        async function executeCloudSH(scriptContent, args) {
+            const lines = scriptContent.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+            
+            // Set script arguments
+            vars['@'] = args.join(' ');
+            args.forEach((arg, idx) => {
+                vars[idx + 1] = arg;
+            });
+            
+            try {
+                await runCloudSHLines(lines, 0);
+            } catch (e) {
+                if (e.message === 'EXIT') {
+                    printInfo(`[Script exited with code ${lastExitCode}]`);
+                } else {
+                    printError(`Script error: ${e.message}`);
+                }
+            }
+        }
+        
+        async function runCloudSHLines(lines, startIdx = 0) {
+            let i = startIdx;
+            
+            while (i < lines.length) {
+                const line = lines[i];
+                
+                try {
+                    // Skip empty and comments
+                    if (!line || line.startsWith('#')) {
+                        i++;
+                        continue;
+                    }
+                    
+                    // Function definition
+                    if (line.startsWith('func ')) {
+                        const funcName = line.split(' ')[1];
+                        const funcBody = [];
+                        i++;
+                        while (i < lines.length && lines[i] !== '}') {
+                            funcBody.push(lines[i]);
+                            i++;
+                        }
+                        functions[funcName] = funcBody;
+                        i++;
+                        continue;
+                    }
+                    
+                    // Variable assignment
+                    if (line.includes('=') && !line.startsWith('if') && !line.startsWith('while')) {
+                        const [varName, expr] = line.split('=').map(s => s.trim());
+                        vars[varName] = evalExpression(expr);
+                        i++;
+                        continue;
+                    }
+                    
+                    // If statement
+                    if (line.startsWith('if ')) {
+                        i = await executeIf(lines, i);
+                        continue;
+                    }
+                    
+                    // While loop
+                    if (line.startsWith('while ')) {
+                        i = await executeWhile(lines, i);
+                        continue;
+                    }
+                    
+                    // For loop
+                    if (line.startsWith('for ')) {
+                        i = await executeFor(lines, i);
+                        continue;
+                    }
+                    
+                    // Switch statement
+                    if (line.startsWith('switch ')) {
+                        i = await executeSwitch(lines, i);
+                        continue;
+                    }
+                    
+                    // Break
+                    if (line === 'break') {
+                        throw new Error('BREAK');
+                    }
+                    
+                    // Continue
+                    if (line === 'continue') {
+                        throw new Error('CONTINUE');
+                    }
+                    
+                    // Exit
+                    if (line.startsWith('exit')) {
+                        const code = line.split(' ')[1] || '0';
+                        lastExitCode = parseInt(expandVars(code));
+                        throw new Error('EXIT');
+                    }
+                    
+                    // Source
+                    if (line.startsWith('source ')) {
+                        const filename = line.split(' ')[1];
+                        await executeSource(filename);
+                        i++;
+                        continue;
+                    }
+                    
+                    // Function call
+                    if (functions[line]) {
+                        await runCloudSHLines(functions[line], 0);
+                        i++;
+                        continue;
+                    }
+                    
+                    // Shell command (echo, ls, cat, etc.)
+                    await executeShellCommand(line);
+                    i++;
+                    
+                } catch (e) {
+                    if (e.message === 'BREAK' || e.message === 'CONTINUE' || e.message === 'EXIT') {
+                        throw e;
+                    }
+                    printError(`Error at line ${i + 1}: ${e.message}`);
+                    lastExitCode = 1;
+                    i++;
+                }
+            }
+        }
+        
+        function expandVars(text) {
+            // Replace $?
+            text = text.replace(/\$\?/g, lastExitCode.toString());
+            
+            // Replace $@
+            text = text.replace(/\$@/g, vars['@'] || '');
+            
+            // Replace $1, $2, etc.
+            for (let i = 1; i <= 9; i++) {
+                text = text.replace(new RegExp(`\\${i}`, 'g'), vars[i] || '');
+            }
+            
+            // Replace $VAR
+            Object.keys(vars).forEach(key => {
+                text = text.replace(new RegExp(`\\${key}\\b`, 'g'), vars[key]);
+            });
+            
+            return text;
+        }
+        
+        function evalExpression(expr) {
+            expr = expandVars(expr);
+            
+            // Simple evaluation for numbers and strings
+            if (/^-?\d+$/.test(expr)) {
+                return parseInt(expr);
+            }
+            
+            // Try to evaluate math expressions
+            try {
+                // Safety check - only allow numbers and operators
+                if (/^[\d\s+\-*/(). <>!=&|]+$/.test(expr)) {
+                    return eval(expr);
+                }
+            } catch (e) {
+                // If evaluation fails, return as string
+            }
+            
+            return expr;
+        }
+        
+        async function executeIf(lines, i) {
+            const condition = lines[i].substring(3).trim();
+            const result = evalExpression(condition);
+            
+            const trueBlock = [];
+            const falseBlock = [];
+            let currentBlock = trueBlock;
+            i++;
+            
+            while (i < lines.length) {
+                const line = lines[i];
+                
+                if (line === 'then') {
+                    i++;
+                    continue;
+                }
+                
+                if (line.startsWith('elif ')) {
+                    if (!result) {
+                        const newCond = line.substring(5).trim();
+                        if (evalExpression(newCond)) {
+                            currentBlock = trueBlock;
+                        }
+                    }
+                    i++;
+                    continue;
+                }
+                
+                if (line === 'else') {
+                    currentBlock = falseBlock;
+                    i++;
+                    continue;
+                }
+                
+                if (line === 'fi') {
+                    break;
+                }
+                
+                currentBlock.push(line);
+                i++;
+            }
+            
+            if (result) {
+                await runCloudSHLines(trueBlock, 0);
+            } else {
+                await runCloudSHLines(falseBlock, 0);
+            }
+            
+            return i;
+        }
+        
+        async function executeWhile(lines, i) {
+            const condition = lines[i].substring(6).trim();
+            const body = [];
+            i++;
+            
+            while (i < lines.length && lines[i] !== 'done') {
+                if (lines[i] !== 'do') {
+                    body.push(lines[i]);
+                }
+                i++;
+            }
+            
+            while (evalExpression(condition)) {
+                try {
+                    await runCloudSHLines(body, 0);
+                } catch (e) {
+                    if (e.message === 'BREAK') break;
+                    if (e.message === 'CONTINUE') continue;
+                    throw e;
+                }
+            }
+            
+            return i;
+        }
+        
+        async function executeFor(lines, i) {
+            const parts = lines[i].split(/\s+/);
+            const varName = parts[1];
+            const values = parts.slice(3); // After 'in'
+            
+            const body = [];
+            i++;
+            
+            while (i < lines.length && lines[i] !== 'done') {
+                if (lines[i] !== 'do') {
+                    body.push(lines[i]);
+                }
+                i++;
+            }
+            
+            for (const value of values) {
+                vars[varName] = expandVars(value);
+                try {
+                    await runCloudSHLines(body, 0);
+                } catch (e) {
+                    if (e.message === 'BREAK') break;
+                    if (e.message === 'CONTINUE') continue;
+                    throw e;
+                }
+            }
+            
+            return i;
+        }
+        
+        async function executeSwitch(lines, i) {
+            const expr = expandVars(lines[i].substring(7).trim());
+            i++;
+            
+            while (i < lines.length) {
+                const line = lines[i];
+                
+                if (line.startsWith('case ')) {
+                    const caseValue = expandVars(line.substring(5).trim());
+                    i++;
+                    const caseBody = [];
+                    
+                    while (i < lines.length && lines[i] !== 'break' && !lines[i].startsWith('case') && lines[i] !== 'default') {
+                        caseBody.push(lines[i]);
+                        i++;
+                    }
+                    
+                    if (expr == caseValue) {
+                        await runCloudSHLines(caseBody, 0);
+                        return i;
+                    }
+                }
+                
+                if (line === 'default') {
+                    i++;
+                    const defaultBody = [];
+                    
+                    while (i < lines.length && lines[i] !== 'break') {
+                        defaultBody.push(lines[i]);
+                        i++;
+                    }
+                    
+                    await runCloudSHLines(defaultBody, 0);
+                    return i;
+                }
+                
+                i++;
+            }
+            
+            return i;
+        }
+        
+        async function executeSource(filename) {
+            const f = await findObject(filename);
+            if (!f) {
+                printError(`Source file '${filename}' not found`);
+                return;
+            }
+            
+            const res = await apiRequest('GET', 'download', { id: f.id });
+            if (res.content) {
+                const content = await res.content.text();
+                const lines = content.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+                await runCloudSHLines(lines, 0);
+            }
+        }
+        
+        async function executeShellCommand(line) {
+            line = expandVars(line);
+            
+            // Handle pipes and redirections
+            if (line.includes('|') || line.includes('>')) {
+                await executePipeline(line);
+                return;
+            }
+            
+            const parts = line.split(/\s+/);
+            const cmd = parts[0];
+            const args = parts.slice(1);
+            
+            // Built-in shell commands
+            if (cmd === 'echo') {
+                addOutput(args.join(' '));
+                lastExitCode = 0;
+            } else if (cmd === 'ls') {
+                await shellLs();
+            } else if (cmd === 'cat') {
+                await shellCat(args[0]);
+            } else if (cmd === 'tail') {
+                await shellTail(args);
+            } else {
+                printError(`Unknown shell command: ${cmd}`);
+                lastExitCode = 1;
+            }
+        }
+        
+        async function executePipeline(line) {
+            let append = false;
+            let outfile = null;
+            
+            if (line.includes('>>')) {
+                [line, outfile] = line.split('>>').map(s => s.trim());
+                append = true;
+            } else if (line.includes('>')) {
+                [line, outfile] = line.split('>').map(s => s.trim());
+            }
+            
+            const commands = line.split('|').map(s => s.trim());
+            let data = '';
+            
+            for (const cmdLine of commands) {
+                const parts = cmdLine.split(/\s+/);
+                const cmd = parts[0];
+                const args = parts.slice(1);
+                
+                if (cmd === 'echo') {
+                    data = args.join(' ') + '\n';
+                } else if (cmd === 'ls') {
+                    data = await shellLsOutput();
+                } else if (cmd === 'cat') {
+                    data = await shellCatOutput(args[0]);
+                } else if (cmd === 'tail') {
+                    data = shellTailOutput(data, args);
+                }
+            }
+            
+            if (outfile) {
+                await writeToFile(outfile, data, append);
+            } else {
+                addOutput(data);
+            }
+            
+            lastExitCode = 0;
+        }
+        
+        async function shellLs() {
+            const params = currentGroupId ? { group_id: currentGroupId } : {};
+            const res = await apiRequest('GET', 'files', params);
+            
+            if (res.success) {
+                res.files.forEach(f => {
+                    if (currentGroupId === null && f.group_id) return;
+                    addOutput(f.name);
+                });
+            }
+        }
+        
+        async function shellLsOutput() {
+            const params = currentGroupId ? { group_id: currentGroupId } : {};
+            const res = await apiRequest('GET', 'files', params);
+            
+            if (res.success) {
+                return res.files
+                    .filter(f => currentGroupId !== null || !f.group_id)
+                    .map(f => f.name)
+                    .join('\n') + '\n';
+            }
+            return '';
+        }
+        
+        async function shellCat(filename) {
+            const f = await findObject(filename);
+            if (!f) {
+                printError('File not found');
+                return;
+            }
+            
+            const res = await apiRequest('GET', 'download', { id: f.id });
+            if (res.content) {
+                const text = await res.content.text();
+                addOutput(text);
+            }
+        }
+        
+        async function shellCatOutput(filename) {
+            const f = await findObject(filename);
+            if (!f) return '';
+            
+            const res = await apiRequest('GET', 'download', { id: f.id });
+            if (res.content) {
+                return await res.content.text();
+            }
+            return '';
+        }
+        
+        function shellTailOutput(input, args) {
+            const n = args.length > 0 && !isNaN(args[0]) ? parseInt(args[0]) : 10;
+            const lines = input.split('\n');
+            return lines.slice(-n).join('\n') + '\n';
+        }
+        
+        async function shellTail(args) {
+            // Not implemented for direct use yet
+            printError('tail needs input');
+        }
+        
+        async function writeToFile(filename, content, append) {
+            let existingContent = '';
+            const f = await findObject(filename);
+            
+            if (f && append) {
+                const res = await apiRequest('GET', 'download', { id: f.id });
+                if (res.content) {
+                    existingContent = await res.content.text();
+                }
+            }
+            
+            const finalContent = existingContent + content;
+            
+            // Delete old if exists
+            if (f) {
+                await apiRequest('POST', 'delete', {}, { id: f.id, type: 'file' });
+            }
+            
+            let targetGroup = currentGroupId;
+            if (!targetGroup) {
+                if (!cacheFolders['Home']) {
+                    await commands.mkdir(['Home']);
+                    await updateCache();
+                }
+                targetGroup = cacheFolders['Home'];
+            }
+            
+            const blob = new Blob([finalContent], { type: 'text/plain' });
+            const file = new File([blob], filename);
+            
+            await apiRequest('POST', 'upload', { secure: 'compress' },
+                { group_id: targetGroup },
+                { file: file });
+        }
+    </script>
+</body>
+</html>
